@@ -140,6 +140,70 @@
       .player { border-radius: 0 }
     }
     @media (prefers-reduced-motion: reduce) { .cover span { transition: none } }
+    .cover.resume { background: transparent }
+    .transport {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 60px;
+      color: #e2dfd9;
+    }
+    .transport button {
+      appearance: none;
+      color: inherit;
+      flex: 0 0 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      background: none;
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+      border-radius: 4px;
+    }
+    .transport svg { width: 21px }
+    .transport button:first-child { margin-left: -11px }
+    .transport button:last-child { margin-right: -11px }
+    .transport button:hover { color: var(--brass) }
+    .transport :focus-visible { outline: 2px solid var(--brass); outline-offset: -2px }
+    .transport .off, .transport [data-active=true] .on { display: none }
+    .transport [data-active=true] .off { display: block }
+    .elapsed { font-size: 13px; font-variant-numeric: tabular-nums; letter-spacing: .05em }
+    .scrubber {
+      flex: 1;
+      min-width: 24px;
+      margin: 0 12px;
+      height: 44px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: transparent;
+      cursor: pointer;
+      --fill: 0%;
+      --line: linear-gradient(to right, var(--brass) var(--fill), #44474b var(--fill));
+    }
+    .scrubber::-webkit-slider-runnable-track { height: 3px; border-radius: 3px; background: var(--line) }
+    .scrubber::-moz-range-track { height: 3px; border-radius: 3px; background: var(--line) }
+    .scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 11px;
+      height: 11px;
+      margin-top: -4px;
+      background: var(--paper);
+      border-radius: 50%;
+    }
+    .scrubber::-moz-range-thumb { width: 11px; height: 11px; border: 0; background: var(--paper); border-radius: 50% }
+    @media (max-width: 650px) {
+      .transport { min-height: 55px; padding-inline: 5vw; gap: 0 }
+      .elapsed { font-size: 12px }
+      .scrubber { margin-inline: 14px 6px }
+    }
+    @media (max-height: 540px) and (orientation: landscape) {
+      main { width: min(100%, calc((100vh - 44px) * 16 / 9)); width: min(100%, calc((100svh - 44px - env(safe-area-inset-bottom) - env(safe-area-inset-top)) * 16 / 9)) }
+      .transport { min-height: 44px; padding-inline: 12px }
+      footer:not([hidden]) { position: static; clip-path: none; width: auto; height: auto; min-height: 44px; padding-inline: 12px }
+    }
+    .transport[hidden], .transport button[hidden], footer[hidden] { display: none }
   </style>
 </head>
 <body>
@@ -162,6 +226,26 @@
     </div>
     <p id="description" class="sr">De Malibu-buitenkeuken van 265 bij 265 cm wordt opgebouwd. Het stalen hoekframe, de Charwood-panelen, de koelkast en het Dekton Laurent-werkblad komen samen. Twee groene kamado’s zakken op hun plek en de bar schuift aan. Daarna draait de camera rond de keuken. Muziek en montagegeluiden, zonder gesproken tekst.</p>
     <p id="fallback" role="status" hidden>Afspelen lukt niet. <a href="life-steel-web.mp4">Open de film als MP4</a></p>
+    <div class="transport" role="group" aria-label="Filmbediening" hidden>
+      <button id="toggle" type="button" aria-label="Afspelen" aria-controls="film" data-active="false">
+        <svg class="on" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4v16l14-8z"/></svg>
+        <svg class="off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
+      </button>
+      <span class="elapsed" aria-hidden="true">00:00</span>
+      <input class="scrubber" type="range" min="0" max="25" value="0" step="0.05" aria-valuetext="0 van 25 seconden" aria-label="Afspeelpositie" aria-controls="film">
+      <button id="sound" type="button" aria-label="Dempen" aria-controls="film" data-active="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z"/>
+          <path class="on" d="M16 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+          <path class="off" d="m16 9 6 6m0-6-6 6"/>
+        </svg>
+      </button>
+      <button id="expand" type="button" aria-label="Volledig scherm" aria-controls="film">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5"/>
+        </svg>
+      </button>
+    </div>
     <footer><span>Vrijblijvend 3D-concept</span><span>Silas Studio</span></footer>
   </main>
   <script>
@@ -169,42 +253,104 @@
       const film = document.querySelector('#film');
       const cover = document.querySelector('.cover');
       const fallback = document.querySelector('#fallback');
-      const onCover = (again = false) => {
-        if (document.fullscreenElement || film.webkitDisplayingFullscreen) return;
-        film.controls = false;
-        film.tabIndex = -1;
-        cover.classList.toggle('ended', again);
-        cover.setAttribute('aria-label', again ? 'Film opnieuw afspelen' : 'Film afspelen');
-        cover.hidden = false;
-        if (document.activeElement === film) cover.focus({preventScroll: true});
+      const credit = document.querySelector('footer');
+      const bar = document.querySelector('.transport');
+      const play = document.querySelector('#toggle');
+      const sound = document.querySelector('#sound');
+      const expand = document.querySelector('#expand');
+      const position = document.querySelector('.scrubber');
+      const elapsed = document.querySelector('.elapsed');
+      const native = () => document.fullscreenElement === film || film.webkitDisplayingFullscreen;
+      let started = false, usingFallback = false, raf;
+      const progress = () => {
+        const t = film.currentTime;
+        const seconds = Math.floor(t);
+        const label = '00:' + String(seconds).padStart(2, '0');
+        if (elapsed.textContent !== label) {
+          elapsed.textContent = label;
+          position.setAttribute('aria-valuetext', seconds + ' van 25 seconden');
+        }
+        position.value = t;
+        position.style.setProperty('--fill', (100 * t / 25) + '%');
       };
-      const showControls = () => {
-        cover.hidden = true;
-        film.controls = true;
-        film.tabIndex = 0;
+      const tick = () => {
+        progress();
+        if (!film.paused && !film.ended) raf = requestAnimationFrame(tick);
+      };
+      const render = () => {
+        if (usingFallback) return;
+        const active = started && !film.ended;
+        const hadFocus = bar.contains(document.activeElement);
+        film.controls = Boolean(native());
+        film.tabIndex = film.controls ? 0 : -1;
+        cover.hidden = !film.paused || Boolean(native());
+        cover.classList.toggle('ended', film.ended);
+        cover.classList.toggle('resume', active);
+        cover.setAttribute('aria-label', film.ended ? 'Film opnieuw afspelen' : active ? 'Film hervatten' : 'Film afspelen');
+        play.setAttribute('data-active', String(!film.paused));
+        play.setAttribute('aria-label', film.paused ? 'Afspelen' : 'Pauzeren');
+        bar.hidden = !active;
+        credit.hidden = active;
+        if (film.ended && hadFocus && !native()) cover.focus({preventScroll: true});
+        cancelAnimationFrame(raf);
+        tick();
       };
       const failed = () => {
-        showControls();
+        usingFallback = true;
+        cancelAnimationFrame(raf);
+        cover.hidden = bar.hidden = true;
+        credit.hidden = false;
+        film.controls = true;
+        film.tabIndex = 0;
         fallback.hidden = false;
       };
-      film.addEventListener('error', failed);
-      film.addEventListener('playing', () => { showControls(); fallback.hidden = true; });
-      film.addEventListener('ended', () => onCover(true));
-      const afterFullscreen = () => { if (film.ended) onCover(true); };
-      document.addEventListener('fullscreenchange', afterFullscreen);
-      film.addEventListener('webkitendfullscreen', afterFullscreen);
-      cover.addEventListener('click', async event => {
-        showControls();
-        if (event.detail === 0) film.focus({preventScroll: true});
+      const toggle = async (event) => {
+        if (native() || usingFallback) return;
+        if (!film.paused) { film.pause(); return; }
         try {
           if (film.ended) film.currentTime = 0;
-          await film.play();
+          started = true;
+          const ready = film.play();
+          render();
+          if (event.detail === 0) play.focus({preventScroll: true});
+          await ready;
         } catch (error) {
           if (error.name !== 'AbortError') failed();
         }
+      };
+      cover.addEventListener('click', toggle);
+      play.addEventListener('click', toggle);
+      film.addEventListener('click', toggle);
+      film.addEventListener('play', () => { started = true; render(); });
+      film.addEventListener('pause', render);
+      film.addEventListener('ended', render);
+      film.addEventListener('error', failed);
+      film.addEventListener('seeked', () => { if (!usingFallback) progress(); });
+      position.addEventListener('input', () => { film.currentTime = position.valueAsNumber; progress(); });
+      position.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        film.currentTime = Math.max(0, Math.min(25, film.currentTime + (event.key === 'ArrowRight' ? 1 : -1)));
+        progress();
       });
+      sound.addEventListener('click', () => { film.muted = !film.muted; });
+      film.addEventListener('volumechange', () => {
+        sound.setAttribute('data-active', String(film.muted));
+        sound.setAttribute('aria-label', film.muted ? 'Geluid aan' : 'Dempen');
+      });
+      expand.hidden = !(document.fullscreenEnabled && film.requestFullscreen) && !film.webkitEnterFullscreen;
+      expand.addEventListener('click', async () => {
+        film.controls = true;
+        try {
+          if (document.fullscreenEnabled && film.requestFullscreen) await film.requestFullscreen();
+          else film.webkitEnterFullscreen();
+        } catch { film.controls = false; }
+      });
+      document.addEventListener('fullscreenchange', render);
+      film.addEventListener('webkitbeginfullscreen', render);
+      film.addEventListener('webkitendfullscreen', render);
       if (film.error) failed();
-      else onCover();
+      else render();
     })();
   </script>
 </body>
