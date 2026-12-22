@@ -7,9 +7,14 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#090a0c">
   <title>Life-Steel · Malibu — Silas Studio</title>
-  <meta name="description" content="De Malibu-buitenkeuken van Life-Steel in een 3D-conceptfilm van 25 seconden door Silas Studio.">
+  <meta name="description" content="De Malibu-buitenkeuken van Life-Steel in een 3D-conceptfilm van 18 seconden door Silas Studio.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090a0c'/%3E%3Cpath d='M12 8L24 16L12 24Z' fill='%23dfbe91'/%3E%3C/svg%3E">
-  <link rel="preload" href="poster.jpg" as="image">
+  <script>
+    if (new URLSearchParams(location.search).get('booth') === '1') {
+      document.documentElement.classList.add('booth');
+    }
+  </script>
+  <link rel="preload" href="poster.jpg?v=18" as="image">
   <style>
     :root {
       color-scheme: dark;
@@ -86,7 +91,7 @@
       padding: 0;
       margin: 0;
       border: 0;
-      background: #050608 url("poster.jpg") center / contain no-repeat;
+      background: #050608 url("poster.jpg?v=18") center / contain no-repeat;
       color: var(--paper);
       cursor: pointer;
       touch-action: manipulation;
@@ -204,17 +209,35 @@
       footer:not([hidden]) { position: static; clip-path: none; width: auto; height: auto; min-height: 44px; padding-inline: 12px }
     }
     .transport[hidden], .transport button[hidden], footer[hidden] { display: none }
+    /* The dedicated exhibition URL uses the entire available display. */
+    html.booth, .booth body { background: black }
+    .booth body { margin: 0; padding: 0; overflow: hidden }
+    .booth main { width: 100% }
+    .booth header, .booth .transport, .booth footer { display: none }
+    .booth .player {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto;
+      border-radius: 0;
+      box-shadow: none;
+      background: black;
+    }
+    .booth video { object-fit: contain; cursor: pointer; touch-action: manipulation }
+    .booth .idle video { cursor: none }
+    .booth #fallback { position: fixed; inset: auto 0 0; z-index: 1; background: #090a0c }
   </style>
 </head>
 <body>
   <main>
     <header>
       <h1 id="title">LIFE-STEEL <b>·</b> <span>MALIBU</span></h1>
-      <time datetime="PT25S" aria-label="25 seconden">00:25</time>
+      <time datetime="PT18S" aria-label="18 seconden">00:18</time>
     </header>
     <div class="player">
       <video id="film" width="1920" height="1080" controls playsinline preload="metadata"
-             poster="poster.jpg" src="life-steel-web.mp4" aria-labelledby="title" aria-describedby="description">
+             poster="poster.jpg?v=18" src="life-steel-web.mp4?v=18" aria-labelledby="title" aria-describedby="description">
         <a href="life-steel-web.mp4">Open de film als MP4</a>
       </video>
       <button class="cover" type="button" aria-label="Film afspelen" aria-controls="film" hidden>
@@ -224,7 +247,7 @@
         </span>
       </button>
     </div>
-    <p id="description" class="sr">De Malibu-buitenkeuken van 265 bij 265 cm wordt opgebouwd. Het stalen hoekframe, de Charwood-panelen, de koelkast en het Dekton Laurent-werkblad komen samen. Twee groene kamado’s zakken op hun plek en de bar schuift aan. Daarna draait de camera rond de keuken. Muziek en montagegeluiden, zonder gesproken tekst.</p>
+    <p id="description" class="sr">De Malibu-buitenkeuken van 265 bij 265 cm wordt opgebouwd. Het modulaire frame van gepoedercoat staal sluit aan. De Charwood-fronten van onderhoudsarm composiet en de koelkast schuiven op hun plek. Het kras- en hittebestendige werkblad van Dekton Laurent daalt neer. De groene Large en MiniMax-kamado’s zakken in de uitsparingen en de bar schuift aan. Daarna draait de camera rond de keuken. Muziek en montagegeluiden, zonder gesproken tekst.</p>
     <p id="fallback" role="status" hidden>Afspelen lukt niet. <a href="life-steel-web.mp4">Open de film als MP4</a></p>
     <div class="transport" role="group" aria-label="Filmbediening" hidden>
       <button id="toggle" type="button" aria-label="Afspelen" aria-controls="film" data-active="false">
@@ -232,7 +255,7 @@
         <svg class="off" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg>
       </button>
       <span class="elapsed" aria-hidden="true">00:00</span>
-      <input class="scrubber" type="range" min="0" max="25" value="0" step="0.05" aria-valuetext="0 van 25 seconden" aria-label="Afspeelpositie" aria-controls="film">
+      <input class="scrubber" type="range" min="0" max="18" value="0" step="0.05" aria-valuetext="0 van 18 seconden" aria-label="Afspeelpositie" aria-controls="film">
       <button id="sound" type="button" aria-label="Dempen" aria-controls="film" data-active="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M3 9h4l5-4v14l-5-4H3z"/>
@@ -253,6 +276,81 @@
       const film = document.querySelector('#film');
       const cover = document.querySelector('.cover');
       const fallback = document.querySelector('#fallback');
+      // The exhibition link is a clean, muted loop. The standard link keeps sound on play.
+      if (document.documentElement.classList.contains('booth')) {
+        const stage = document.querySelector('.player');
+        film.controls = false;
+        film.defaultMuted = true;
+        film.muted = true;
+        film.loop = true;
+        film.autoplay = true;
+        film.preload = 'auto';
+        film.removeAttribute('poster');
+        film.setAttribute('aria-label', 'Life-Steel Malibu. Spatie voor pauze, F voor volledig scherm en M voor geluid.');
+        film.removeAttribute('aria-labelledby');
+        let idle, atTail = false, held = false;
+        const showPointer = () => {
+          clearTimeout(idle);
+          stage.classList.remove('idle');
+          idle = setTimeout(() => stage.classList.add('idle'), 1400);
+        };
+        const toggleScreen = async () => {
+          try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else if (document.fullscreenEnabled && stage.requestFullscreen) await stage.requestFullscreen();
+            else if (film.webkitEnterFullscreen) film.webkitEnterFullscreen();
+          } catch { /* The inline video already fills the viewport. */ }
+        };
+        const blocked = () => {
+          cover.hidden = Boolean(film.error);
+          fallback.hidden = !film.error;
+        };
+        const start = () => {
+          held = false;
+          film.play().catch(error => {
+            if (error.name !== 'AbortError') blocked();
+          });
+        };
+        film.addEventListener('timeupdate', () => {
+          if (film.currentTime > .5) atTail = film.duration - film.currentTime < .95;
+        });
+        film.addEventListener('error', blocked);
+        film.addEventListener('playing', () => {
+          cover.hidden = true;
+          fallback.hidden = true;
+          showPointer();
+        });
+        film.addEventListener('pause', () => {
+          if (film.error) return;
+          // Some WebKit players pause as they seek back to zero. Never flash the cover.
+          if (!held && (film.ended || (atTail && film.currentTime < .45))) {
+            atTail = false;
+            if (film.seeking) film.addEventListener('seeked', start, {once: true});
+            else start();
+            return;
+          }
+          cover.classList.toggle('resume', film.currentTime > 0);
+          cover.setAttribute('aria-label', 'Film hervatten');
+          cover.hidden = false;
+        });
+        cover.addEventListener('click', start);
+        film.addEventListener('click', () => film.paused ? start() : toggleScreen());
+        stage.addEventListener('pointermove', showPointer);
+        document.addEventListener('keydown', event => {
+          if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+          const key = event.key.toLowerCase();
+          if (key === 'f') toggleScreen();
+          if (key === 'm') film.muted = !film.muted;
+          if (key === ' ') {
+            event.preventDefault();
+            if (film.paused) start();
+            else { held = true; film.pause(); }
+          }
+        });
+        if (film.error) blocked();
+        else start();
+        return;
+      }
       const credit = document.querySelector('footer');
       const bar = document.querySelector('.transport');
       const play = document.querySelector('#toggle');
@@ -268,10 +366,10 @@
         const label = '00:' + String(seconds).padStart(2, '0');
         if (elapsed.textContent !== label) {
           elapsed.textContent = label;
-          position.setAttribute('aria-valuetext', seconds + ' van 25 seconden');
+          position.setAttribute('aria-valuetext', seconds + ' van ' + position.max + ' seconden');
         }
         position.value = t;
-        position.style.setProperty('--fill', (100 * t / 25) + '%');
+        position.style.setProperty('--fill', (100 * t / Number(position.max)) + '%');
       };
       const tick = () => {
         progress();
@@ -330,7 +428,7 @@
       position.addEventListener('keydown', (event) => {
         if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
         event.preventDefault();
-        film.currentTime = Math.max(0, Math.min(25, film.currentTime + (event.key === 'ArrowRight' ? 1 : -1)));
+        film.currentTime = Math.max(0, Math.min(Number(position.max), film.currentTime + (event.key === 'ArrowRight' ? 1 : -1)));
         progress();
       });
       sound.addEventListener('click', () => { film.muted = !film.muted; });
